@@ -32,6 +32,11 @@ public class Category {
         return category;
     }
 
+    public void updateDetails(String name, String iconUrl) {
+        this.name = requireName(name);
+        this.iconUrl = requireIcon(iconUrl);
+    }
+
     private static UUID requireId(UUID id, String message) {
         if (id == null) throw new IllegalArgumentException(message);
         return id;

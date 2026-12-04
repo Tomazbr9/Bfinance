@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -19,6 +20,7 @@ public class CategoryJpaRepositoryAdapter implements CategoryRepository {
     private final EntityManager entityManager;
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<Category> findById(UUID id) {
         return repository.findById(id).map(CategoryMapper::toEntity);
     }
@@ -31,8 +33,20 @@ public class CategoryJpaRepositoryAdapter implements CategoryRepository {
 
     @Override
     @Transactional(readOnly = true)
+    public List<Category> findAllByUserId(UUID userId) {
+        return repository.findAllByUserIdOrderByNameAsc(userId).stream().map(CategoryMapper::toEntity).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public boolean existsByUserIdAndParentIdAndNameIgnoreCase(UUID userId, UUID parentId, String name) {
         return repository.existsByUserIdAndParentIdAndNameIgnoreCase(userId, parentId, name);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsSiblingNameExcludingId(UUID userId, UUID parentId, String name, UUID excludedId) {
+        return repository.existsSiblingNameExcludingId(userId, parentId, name, excludedId);
     }
 
     @Override
@@ -48,7 +62,7 @@ public class CategoryJpaRepositoryAdapter implements CategoryRepository {
 
     @Override
     @Transactional
-    public void deleteById(UUID id) {
-        repository.deleteById(id);
+    public int deleteIfOwnedAndWithoutChildren(UUID id, UUID userId) {
+        return repository.deleteIfOwnedAndWithoutChildren(id, userId);
     }
 }
