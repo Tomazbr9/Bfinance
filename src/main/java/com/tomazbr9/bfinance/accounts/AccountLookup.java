@@ -4,7 +4,12 @@ import org.springframework.stereotype.Service;
 import java.util.UUID;
 @Service
 public class AccountLookup {
- private final AccountRepository repository;
- public AccountLookup(AccountRepository repository){this.repository=repository;}
- public boolean belongsTo(UUID accountId,UUID userId){return repository.findByIdAndUserId(accountId,userId).isPresent();}
+    private final AccountRepository repository;
+    public AccountLookup(AccountRepository repository) {
+        this.repository = repository;
+    }
+
+    public boolean belongsTo(UUID accountId, UUID userId) {
+        return repository.findByIdAndUserId(accountId, userId).isPresent();
+    }
 }

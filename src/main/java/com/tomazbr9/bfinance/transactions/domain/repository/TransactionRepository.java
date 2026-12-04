@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 public interface TransactionRepository {
- FinancialTransaction save(FinancialTransaction transaction);
- Optional<FinancialTransaction> findByIdAndUserId(UUID id,UUID userId);
- List<FinancialTransaction> findAllByUserId(UUID userId);
+    FinancialTransaction save(FinancialTransaction transaction);
+    Optional<FinancialTransaction> findByIdAndUserId(UUID id, UUID userId);
+    List<FinancialTransaction> findAllByUserId(UUID userId);
 }
