@@ -8,48 +8,44 @@ import com.tomazbr9.bfinance.accounts.infrastructure.persistence.repository.Acco
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-
+import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 @Repository
 @RequiredArgsConstructor
 public class AccountJpaRepositoryAdapter implements AccountRepository {
-
     private final AccountJpaRepository repository;
     private final EntityManager entityManager;
 
     @Override
-    public Optional<Account> findById(UUID id) {
-        return repository.findById(id).map(AccountMapper::toEntity);
-    }
-
-    @Override
+    @Transactional(readOnly = true)
     public Optional<Account> findByIdAndUserId(UUID id, UUID userId) {
         return repository.findByIdAndUserId(id, userId).map(AccountMapper::toEntity);
     }
 
     @Override
-    public Account save(Account account) {
-
-        AccountJpaEntity jpaEntity = AccountMapper.toJpaEntity(account);
-
-        if(!repository.existsById(jpaEntity.getId())){
-            entityManager.persist(jpaEntity);
-            return account;
-        }
-
-        AccountJpaEntity saved = repository.save(jpaEntity);
-
-        return AccountMapper.toEntity(saved);
-
+    @Transactional(readOnly = true)
+    public List<Account> findAllByUserId(UUID userId) {
+        return repository.findAllByUserIdOrderByNameAsc(userId).stream()
+                .map(AccountMapper::toEntity).toList();
     }
 
     @Override
-    public void deleteById(UUID id) {
-        repository.deleteById(id);
+    @Transactional
+    public Account save(Account account) {
+        AccountJpaEntity jpaEntity = AccountMapper.toJpaEntity(account);
+        if (!repository.existsById(jpaEntity.getId())) {
+            entityManager.persist(jpaEntity);
+            return account;
+        }
+        return AccountMapper.toEntity(repository.save(jpaEntity));
     }
 
+    @Override
+    @Transactional
+    public int deleteByIdAndUserId(UUID id, UUID userId) {
+        return repository.deleteByIdAndUserId(id, userId);
+    }
 }
-
-
