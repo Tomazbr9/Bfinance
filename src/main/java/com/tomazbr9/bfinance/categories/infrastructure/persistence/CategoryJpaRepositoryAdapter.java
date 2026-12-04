@@ -15,10 +15,8 @@ import java.util.UUID;
 @Repository
 @RequiredArgsConstructor
 public class CategoryJpaRepositoryAdapter implements CategoryRepository {
-
     private final CategoryJpaRepository repository;
     private final EntityManager entityManager;
-
 
     @Override
     public Optional<Category> findById(UUID id) {
@@ -26,30 +24,31 @@ public class CategoryJpaRepositoryAdapter implements CategoryRepository {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<Category> findByIdAndUserId(UUID id, UUID userId) {
+        return repository.findByIdAndUserId(id, userId).map(CategoryMapper::toEntity);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsByUserIdAndParentIdAndNameIgnoreCase(UUID userId, UUID parentId, String name) {
+        return repository.existsByUserIdAndParentIdAndNameIgnoreCase(userId, parentId, name);
+    }
+
+    @Override
     @Transactional
     public Category save(Category category) {
-
         CategoryJpaEntity jpaEntity = CategoryMapper.toJpaEntity(category);
-
-        if(!repository.existsById(jpaEntity.getId())){
+        if (!repository.existsById(jpaEntity.getId())) {
             entityManager.persist(jpaEntity);
             return category;
         }
-
-        CategoryJpaEntity saved = repository.save(jpaEntity);
-
-        return CategoryMapper.toEntity(saved);
+        return CategoryMapper.toEntity(repository.save(jpaEntity));
     }
 
     @Override
     @Transactional
     public void deleteById(UUID id) {
         repository.deleteById(id);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Optional<Category> findByIdAndUserId(UUID id, UUID userId) {
-        return repository.findByIdAndUserId(id, userId).map(CategoryMapper::toEntity);
     }
 }

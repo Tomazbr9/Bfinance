@@ -6,13 +6,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface CategoryRepository {
-
     Optional<Category> findById(UUID id);
-
-    Category save(Category category);
-
-    void deleteById(UUID id);
-
     Optional<Category> findByIdAndUserId(UUID id, UUID userId);
-
+    boolean existsByUserIdAndParentIdAndNameIgnoreCase(UUID userId, UUID parentId, String name);
+    Category save(Category category);
+    void deleteById(UUID id);
 }
