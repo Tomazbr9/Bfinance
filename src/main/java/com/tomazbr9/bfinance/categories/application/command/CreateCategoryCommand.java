@@ -4,6 +4,7 @@ import java.util.UUID;
 
 public record CreateCategoryCommand(
         String name,
+        String iconUrl,
         UUID parentId
 ) {
 }

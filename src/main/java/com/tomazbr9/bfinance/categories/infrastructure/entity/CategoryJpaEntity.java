@@ -18,7 +18,6 @@ import java.util.UUID;
 public class CategoryJpaEntity {
 
     @Id
-    @GeneratedValue
     private UUID id;
 
     @Column(nullable = false)
@@ -28,5 +27,7 @@ public class CategoryJpaEntity {
     private String name;
 
     @Column(nullable = false)
+    private String iconUrl;
+
     private UUID parentId;
 }

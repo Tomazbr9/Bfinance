@@ -24,7 +24,7 @@ public class CreateCategoryUseCase {
 
         UUID userId = currentUserProvider.getCurrentUserId();
 
-        Category category = Category.create(userId, command.name(), command.parentId());
+        Category category = Category.create(userId, command.name(), command.iconUrl(), command.parentId());
 
         Category saved = categoryRepository.save(category);
 

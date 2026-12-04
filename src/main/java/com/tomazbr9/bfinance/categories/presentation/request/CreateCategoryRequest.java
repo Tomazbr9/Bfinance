@@ -8,6 +8,9 @@ public record CreateCategoryRequest(
 
         @NotBlank(message = "Nome da categoria é obrigatorio")
         String name,
+
+        @NotBlank(message = "Escolha um icone para essa categoria")
+        String iconUrl,
         UUID parentId
 ) {
 }

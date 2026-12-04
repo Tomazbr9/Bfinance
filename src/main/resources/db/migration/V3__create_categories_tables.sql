@@ -1,9 +1,12 @@
 CREATE TABLE tb_categories (
     id UUID PRIMARY KEY,
-    userId
+    user_id UUID NOT NULL,
     name VARCHAR(50) NOT NULL,
-    parent_id UUID NOT NULL
+    icon_url TEXT NOT NULL,
+    parent_id UUID NOT NULL,
+
+    CONSTRAINT fk_category_user
+     FOREIGN KEY (user_id)
+      REFERENCES tb_users(id)
 );
 
-
-# verificar regra de negocio antes de prosseguir aqui 

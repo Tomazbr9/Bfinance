@@ -26,6 +26,7 @@ public class CategoryController {
 
         CreateCategoryCommand command = new CreateCategoryCommand(
                 request.name(),
+                request.iconUrl(),
                 request.parentId()
         );
 

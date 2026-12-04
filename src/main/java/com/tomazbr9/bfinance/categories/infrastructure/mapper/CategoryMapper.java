@@ -14,6 +14,7 @@ public final class CategoryMapper {
                 jpaEntity.getId(),
                 jpaEntity.getUserId(),
                 jpaEntity.getName(),
+                jpaEntity.getIconUrl(),
                 jpaEntity.getParentId()
         );
     }
@@ -23,6 +24,7 @@ public final class CategoryMapper {
                 .id(entity.getId())
                 .userId(entity.getUserId())
                 .name(entity.getName())
+                .iconUrl(entity.getIconUrl())
                 .parentId(entity.getParentId())
                 .build();
     }

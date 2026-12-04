@@ -1,0 +1,2 @@
+ALTER TABLE tb_categories
+ALTER COLUMN parent_id DROP NOT NULL;

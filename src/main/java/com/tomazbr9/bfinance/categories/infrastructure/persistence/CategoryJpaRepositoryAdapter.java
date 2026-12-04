@@ -7,6 +7,7 @@ import com.tomazbr9.bfinance.categories.infrastructure.mapper.CategoryMapper;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -25,6 +26,7 @@ public class CategoryJpaRepositoryAdapter implements CategoryRepository {
     }
 
     @Override
+    @Transactional
     public Category save(Category category) {
 
         CategoryJpaEntity jpaEntity = CategoryMapper.toJpaEntity(category);
@@ -40,11 +42,13 @@ public class CategoryJpaRepositoryAdapter implements CategoryRepository {
     }
 
     @Override
+    @Transactional
     public void deleteById(UUID id) {
         repository.deleteById(id);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<Category> findByIdAndUserId(UUID id, UUID userId) {
         return repository.findByIdAndUserId(id, userId).map(CategoryMapper::toEntity);
     }
