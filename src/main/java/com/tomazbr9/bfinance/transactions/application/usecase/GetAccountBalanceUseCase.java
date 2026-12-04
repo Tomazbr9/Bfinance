@@ -6,6 +6,7 @@ import com.tomazbr9.bfinance.transactions.application.dto.AccountBalanceResponse
 import com.tomazbr9.bfinance.transactions.application.exception.AccountBalanceAccountNotFoundException;
 import com.tomazbr9.bfinance.transactions.domain.enums.TransactionType;
 import com.tomazbr9.bfinance.transactions.domain.repository.TransactionRepository;
+import com.tomazbr9.bfinance.transactions.domain.repository.TransferRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,15 +19,18 @@ public class GetAccountBalanceUseCase {
 
     private final AccountLookup accountLookup;
     private final TransactionRepository transactionRepository;
+    private final TransferRepository transferRepository;
     private final CurrentUserProvider currentUserProvider;
 
     public GetAccountBalanceUseCase(
             AccountLookup accountLookup,
             TransactionRepository transactionRepository,
+            TransferRepository transferRepository,
             CurrentUserProvider currentUserProvider
     ) {
         this.accountLookup = accountLookup;
         this.transactionRepository = transactionRepository;
+        this.transferRepository = transferRepository;
         this.currentUserProvider = currentUserProvider;
     }
 
@@ -49,7 +53,19 @@ public class GetAccountBalanceUseCase {
                 accountId, userId, TransactionType.EXPENSE, referenceDate
         );
 
-        BigDecimal balance = initialBalance.add(income).subtract(expense);
+        BigDecimal incomingTransfers = transferRepository.sumIncomingUntil(
+                accountId, userId, referenceDate
+        );
+
+        BigDecimal outgoingTransfers = transferRepository.sumOutgoingUntil(
+                accountId, userId, referenceDate
+        );
+
+        BigDecimal balance = initialBalance
+                .add(income)
+                .subtract(expense)
+                .add(incomingTransfers)
+                .subtract(outgoingTransfers);
 
         return new AccountBalanceResponse(
                 accountId,
@@ -57,6 +73,8 @@ public class GetAccountBalanceUseCase {
                 initialBalance,
                 income,
                 expense,
+                incomingTransfers,
+                outgoingTransfers,
                 balance
         );
     }

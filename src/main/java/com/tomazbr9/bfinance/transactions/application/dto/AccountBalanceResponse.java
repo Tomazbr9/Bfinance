@@ -10,6 +10,8 @@ public record AccountBalanceResponse(
         BigDecimal initialBalance,
         BigDecimal totalIncome,
         BigDecimal totalExpense,
+        BigDecimal totalIncomingTransfers,
+        BigDecimal totalOutgoingTransfers,
         BigDecimal balance
 ) {
 }
