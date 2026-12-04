@@ -17,6 +17,7 @@ public final class TransferMapper {
                 .amount(transfer.getAmount())
                 .date(transfer.getDate())
                 .description(transfer.getDescription())
+                .deleted(transfer.isDeleted())
                 .build();
     }
 
@@ -28,7 +29,8 @@ public final class TransferMapper {
                 entity.getDestinationAccountId(),
                 entity.getAmount(),
                 entity.getDate(),
-                entity.getDescription()
+                entity.getDescription(),
+                entity.isDeleted()
         );
     }
 }

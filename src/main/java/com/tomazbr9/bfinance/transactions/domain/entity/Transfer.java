@@ -16,6 +16,7 @@ public class Transfer {
     private final BigDecimal amount;
     private final LocalDate date;
     private final String description;
+    private final boolean deleted;
 
     private Transfer(
             UUID id,
@@ -24,7 +25,8 @@ public class Transfer {
             UUID destinationAccountId,
             BigDecimal amount,
             LocalDate date,
-            String description
+            String description,
+            boolean deleted
     ) {
         if (id == null || userId == null || sourceAccountId == null
                 || destinationAccountId == null || date == null) {
@@ -40,6 +42,7 @@ public class Transfer {
         }
 
         BigDecimal normalizedAmount;
+
         try {
             normalizedAmount = amount.setScale(2, RoundingMode.UNNECESSARY);
         } catch (ArithmeticException exception) {
@@ -65,6 +68,7 @@ public class Transfer {
         this.description = normalizedDescription == null || normalizedDescription.isEmpty()
                 ? null
                 : normalizedDescription;
+        this.deleted = deleted;
     }
 
     public static Transfer create(
@@ -76,13 +80,8 @@ public class Transfer {
             String description
     ) {
         return new Transfer(
-                UUID.randomUUID(),
-                userId,
-                sourceAccountId,
-                destinationAccountId,
-                amount,
-                date,
-                description
+                UUID.randomUUID(), userId, sourceAccountId,
+                destinationAccountId, amount, date, description, false
         );
     }
 
@@ -95,15 +94,56 @@ public class Transfer {
             LocalDate date,
             String description
     ) {
-        return new Transfer(
-                id,
-                userId,
-                sourceAccountId,
-                destinationAccountId,
-                amount,
-                date,
-                description
+        return restore(
+                id, userId, sourceAccountId, destinationAccountId,
+                amount, date, description, false
         );
+    }
+
+    public static Transfer restore(
+            UUID id,
+            UUID userId,
+            UUID sourceAccountId,
+            UUID destinationAccountId,
+            BigDecimal amount,
+            LocalDate date,
+            String description,
+            boolean deleted
+    ) {
+        return new Transfer(
+                id, userId, sourceAccountId, destinationAccountId,
+                amount, date, description, deleted
+        );
+    }
+
+    public Transfer update(
+            UUID newSourceAccountId,
+            UUID newDestinationAccountId,
+            BigDecimal newAmount,
+            LocalDate newDate,
+            String newDescription
+    ) {
+        ensureActive();
+
+        return new Transfer(
+                id, userId, newSourceAccountId, newDestinationAccountId,
+                newAmount, newDate, newDescription, false
+        );
+    }
+
+    public Transfer markDeleted() {
+        ensureActive();
+
+        return new Transfer(
+                id, userId, sourceAccountId, destinationAccountId,
+                amount, date, description, true
+        );
+    }
+
+    private void ensureActive() {
+        if (deleted) {
+            throw new IllegalStateException("Transferência excluída não pode ser alterada");
+        }
     }
 
     public UUID getId() {
@@ -132,5 +172,9 @@ public class Transfer {
 
     public String getDescription() {
         return description;
+    }
+
+    public boolean isDeleted() {
+        return deleted;
     }
 }

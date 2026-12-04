@@ -9,6 +9,8 @@ import java.util.UUID;
 
 public class FinancialTransaction {
 
+    private static final BigDecimal MAX_AMOUNT = new BigDecimal("9999999999999.99");
+
     private final UUID id;
     private final UUID userId;
     private final UUID accountId;
@@ -17,6 +19,7 @@ public class FinancialTransaction {
     private final BigDecimal amount;
     private final LocalDate date;
     private final TransactionType type;
+    private final boolean deleted;
 
     private FinancialTransaction(
             UUID id,
@@ -26,7 +29,8 @@ public class FinancialTransaction {
             String description,
             BigDecimal amount,
             LocalDate date,
-            TransactionType type
+            TransactionType type,
+            boolean deleted
     ) {
         if (id == null || userId == null || accountId == null
                 || categoryId == null || date == null || type == null) {
@@ -43,13 +47,14 @@ public class FinancialTransaction {
         }
 
         BigDecimal normalizedAmount;
+
         try {
             normalizedAmount = amount.setScale(2, RoundingMode.UNNECESSARY);
         } catch (ArithmeticException exception) {
             throw new IllegalArgumentException("Valor deve ter até duas casas decimais");
         }
 
-        if (normalizedAmount.compareTo(new BigDecimal("9999999999999.99")) > 0) {
+        if (normalizedAmount.compareTo(MAX_AMOUNT) > 0) {
             throw new IllegalArgumentException("Valor excede o limite");
         }
 
@@ -61,6 +66,7 @@ public class FinancialTransaction {
         this.amount = normalizedAmount;
         this.date = date;
         this.type = type;
+        this.deleted = deleted;
     }
 
     public static FinancialTransaction create(
@@ -74,7 +80,7 @@ public class FinancialTransaction {
     ) {
         return new FinancialTransaction(
                 UUID.randomUUID(), userId, accountId, categoryId,
-                description, amount, date, type
+                description, amount, date, type, false
         );
     }
 
@@ -88,10 +94,54 @@ public class FinancialTransaction {
             LocalDate date,
             TransactionType type
     ) {
+        return restore(id, userId, accountId, categoryId, description, amount, date, type, false);
+    }
+
+    public static FinancialTransaction restore(
+            UUID id,
+            UUID userId,
+            UUID accountId,
+            UUID categoryId,
+            String description,
+            BigDecimal amount,
+            LocalDate date,
+            TransactionType type,
+            boolean deleted
+    ) {
+        return new FinancialTransaction(
+                id, userId, accountId, categoryId, description, amount, date, type, deleted
+        );
+    }
+
+    public FinancialTransaction update(
+            UUID newAccountId,
+            UUID newCategoryId,
+            String newDescription,
+            BigDecimal newAmount,
+            LocalDate newDate,
+            TransactionType newType
+    ) {
+        ensureActive();
+
+        return new FinancialTransaction(
+                id, userId, newAccountId, newCategoryId,
+                newDescription, newAmount, newDate, newType, false
+        );
+    }
+
+    public FinancialTransaction markDeleted() {
+        ensureActive();
+
         return new FinancialTransaction(
                 id, userId, accountId, categoryId,
-                description, amount, date, type
+                description, amount, date, type, true
         );
+    }
+
+    private void ensureActive() {
+        if (deleted) {
+            throw new IllegalStateException("Transação excluída não pode ser alterada");
+        }
     }
 
     public UUID getId() {
@@ -124,5 +174,9 @@ public class FinancialTransaction {
 
     public TransactionType getType() {
         return type;
+    }
+
+    public boolean isDeleted() {
+        return deleted;
     }
 }

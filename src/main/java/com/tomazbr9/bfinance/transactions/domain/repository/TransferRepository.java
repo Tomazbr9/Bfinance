@@ -12,6 +12,8 @@ public interface TransferRepository {
 
     Transfer save(Transfer transfer);
 
+    Transfer update(Transfer transfer);
+
     Optional<Transfer> findByIdAndUserId(UUID transferId, UUID userId);
 
     List<Transfer> findAllByUserId(UUID userId);
