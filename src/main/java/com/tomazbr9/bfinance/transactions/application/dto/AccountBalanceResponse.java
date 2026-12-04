@@ -12,6 +12,8 @@ public record AccountBalanceResponse(
         BigDecimal totalExpense,
         BigDecimal totalIncomingTransfers,
         BigDecimal totalOutgoingTransfers,
+        BigDecimal totalApplications,
+        BigDecimal totalRedemptions,
         BigDecimal balance
 ) {
 }

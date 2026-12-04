@@ -1,6 +1,7 @@
 package com.tomazbr9.bfinance.transactions.application.usecase;
 
 import com.tomazbr9.bfinance.accounts.AccountLookup;
+import com.tomazbr9.bfinance.investments.InvestmentAccountFlow;
 import com.tomazbr9.bfinance.shared.security.CurrentUserProvider;
 import com.tomazbr9.bfinance.transactions.application.exception.AccountBalanceAccountNotFoundException;
 import com.tomazbr9.bfinance.transactions.domain.enums.TransactionType;
@@ -22,12 +23,14 @@ class GetAccountBalanceUseCaseTest {
     private final AccountLookup accountLookup = mock(AccountLookup.class);
     private final TransactionRepository transactionRepository = mock(TransactionRepository.class);
     private final TransferRepository transferRepository = mock(TransferRepository.class);
+    private final InvestmentAccountFlow investmentAccountFlow = mock(InvestmentAccountFlow.class);
     private final CurrentUserProvider currentUserProvider = mock(CurrentUserProvider.class);
 
     private final GetAccountBalanceUseCase useCase = new GetAccountBalanceUseCase(
             accountLookup,
             transactionRepository,
             transferRepository,
+            investmentAccountFlow,
             currentUserProvider
     );
 
@@ -51,6 +54,12 @@ class GetAccountBalanceUseCaseTest {
                 .thenReturn(BigDecimal.ZERO);
 
         when(transferRepository.sumOutgoingUntil(accountId, userId, date))
+                .thenReturn(BigDecimal.ZERO);
+
+        when(investmentAccountFlow.applicationsUntil(accountId, userId, date))
+                .thenReturn(BigDecimal.ZERO);
+
+        when(investmentAccountFlow.redemptionsUntil(accountId, userId, date))
                 .thenReturn(BigDecimal.ZERO);
     }
 
@@ -104,7 +113,7 @@ class GetAccountBalanceUseCaseTest {
                 useCase.execute(accountId, date)
         );
 
-        verifyNoInteractions(transferRepository);
+        verifyNoInteractions(transferRepository, investmentAccountFlow);
     }
 
     @Test
@@ -123,5 +132,22 @@ class GetAccountBalanceUseCaseTest {
         assertEquals(new BigDecimal("50.00"), result.balance());
         assertEquals(BigDecimal.ZERO, result.totalIncomingTransfers());
         assertEquals(BigDecimal.ZERO, result.totalOutgoingTransfers());
+    }
+    @Test
+    void includesApplicationsAndRedemptionsInAccountBalance() {
+        when(accountLookup.initialBalanceOf(accountId, userId))
+                .thenReturn(Optional.of(new BigDecimal("1000.00")));
+
+        when(investmentAccountFlow.applicationsUntil(accountId, userId, date))
+                .thenReturn(new BigDecimal("300.00"));
+
+        when(investmentAccountFlow.redemptionsUntil(accountId, userId, date))
+                .thenReturn(new BigDecimal("50.00"));
+
+        var result = useCase.execute(accountId, date);
+
+        assertEquals(new BigDecimal("300.00"), result.totalApplications());
+        assertEquals(new BigDecimal("50.00"), result.totalRedemptions());
+        assertEquals(new BigDecimal("750.00"), result.balance());
     }
 }

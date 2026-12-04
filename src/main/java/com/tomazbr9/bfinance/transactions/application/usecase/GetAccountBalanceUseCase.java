@@ -1,6 +1,7 @@
 package com.tomazbr9.bfinance.transactions.application.usecase;
 
 import com.tomazbr9.bfinance.accounts.AccountLookup;
+import com.tomazbr9.bfinance.investments.InvestmentAccountFlow;
 import com.tomazbr9.bfinance.shared.security.CurrentUserProvider;
 import com.tomazbr9.bfinance.transactions.application.dto.AccountBalanceResponse;
 import com.tomazbr9.bfinance.transactions.application.exception.AccountBalanceAccountNotFoundException;
@@ -20,17 +21,20 @@ public class GetAccountBalanceUseCase {
     private final AccountLookup accountLookup;
     private final TransactionRepository transactionRepository;
     private final TransferRepository transferRepository;
+    private final InvestmentAccountFlow investmentAccountFlow;
     private final CurrentUserProvider currentUserProvider;
 
     public GetAccountBalanceUseCase(
             AccountLookup accountLookup,
             TransactionRepository transactionRepository,
             TransferRepository transferRepository,
+            InvestmentAccountFlow investmentAccountFlow,
             CurrentUserProvider currentUserProvider
     ) {
         this.accountLookup = accountLookup;
         this.transactionRepository = transactionRepository;
         this.transferRepository = transferRepository;
+        this.investmentAccountFlow = investmentAccountFlow;
         this.currentUserProvider = currentUserProvider;
     }
 
@@ -61,11 +65,21 @@ public class GetAccountBalanceUseCase {
                 accountId, userId, referenceDate
         );
 
+        BigDecimal applications = investmentAccountFlow.applicationsUntil(
+                accountId, userId, referenceDate
+        );
+
+        BigDecimal redemptions = investmentAccountFlow.redemptionsUntil(
+                accountId, userId, referenceDate
+        );
+
         BigDecimal balance = initialBalance
                 .add(income)
                 .subtract(expense)
                 .add(incomingTransfers)
-                .subtract(outgoingTransfers);
+                .subtract(outgoingTransfers)
+                .subtract(applications)
+                .add(redemptions);
 
         return new AccountBalanceResponse(
                 accountId,
@@ -75,6 +89,8 @@ public class GetAccountBalanceUseCase {
                 expense,
                 incomingTransfers,
                 outgoingTransfers,
+                applications,
+                redemptions,
                 balance
         );
     }
