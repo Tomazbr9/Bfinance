@@ -5,6 +5,7 @@ import com.tomazbr9.bfinance.shared.security.CurrentUserProvider;
 import com.tomazbr9.bfinance.transactions.application.exception.AccountBalanceAccountNotFoundException;
 import com.tomazbr9.bfinance.transactions.domain.enums.TransactionType;
 import com.tomazbr9.bfinance.transactions.domain.repository.TransactionRepository;
+import com.tomazbr9.bfinance.transactions.domain.repository.TransferRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -19,10 +20,16 @@ import static org.mockito.Mockito.*;
 class GetAccountBalanceUseCaseTest {
 
     private final AccountLookup accountLookup = mock(AccountLookup.class);
-    private final TransactionRepository repository = mock(TransactionRepository.class);
+    private final TransactionRepository transactionRepository = mock(TransactionRepository.class);
+    private final TransferRepository transferRepository = mock(TransferRepository.class);
     private final CurrentUserProvider currentUserProvider = mock(CurrentUserProvider.class);
-    private final GetAccountBalanceUseCase useCase =
-            new GetAccountBalanceUseCase(accountLookup, repository, currentUserProvider);
+
+    private final GetAccountBalanceUseCase useCase = new GetAccountBalanceUseCase(
+            accountLookup,
+            transactionRepository,
+            transferRepository,
+            currentUserProvider
+    );
 
     private final UUID userId = UUID.randomUUID();
     private final UUID accountId = UUID.randomUUID();
@@ -31,25 +38,49 @@ class GetAccountBalanceUseCaseTest {
     @BeforeEach
     void setUp() {
         when(currentUserProvider.getCurrentUserId()).thenReturn(userId);
+
+        when(transactionRepository.sumByAccountAndTypeUntil(
+                accountId, userId, TransactionType.INCOME, date
+        )).thenReturn(BigDecimal.ZERO);
+
+        when(transactionRepository.sumByAccountAndTypeUntil(
+                accountId, userId, TransactionType.EXPENSE, date
+        )).thenReturn(BigDecimal.ZERO);
+
+        when(transferRepository.sumIncomingUntil(accountId, userId, date))
+                .thenReturn(BigDecimal.ZERO);
+
+        when(transferRepository.sumOutgoingUntil(accountId, userId, date))
+                .thenReturn(BigDecimal.ZERO);
     }
 
     @Test
-    void calculatesBalanceIncludingIncomeAndExpenseUntilReferenceDate() {
+    void calculatesBalanceWithIncomeExpenseAndTransfers() {
         when(accountLookup.initialBalanceOf(accountId, userId))
                 .thenReturn(Optional.of(new BigDecimal("100.00")));
 
-        when(repository.sumByAccountAndTypeUntil(accountId, userId, TransactionType.INCOME, date))
-                .thenReturn(new BigDecimal("250.00"));
+        when(transactionRepository.sumByAccountAndTypeUntil(
+                accountId, userId, TransactionType.INCOME, date
+        )).thenReturn(new BigDecimal("250.00"));
 
-        when(repository.sumByAccountAndTypeUntil(accountId, userId, TransactionType.EXPENSE, date))
-                .thenReturn(new BigDecimal("70.00"));
+        when(transactionRepository.sumByAccountAndTypeUntil(
+                accountId, userId, TransactionType.EXPENSE, date
+        )).thenReturn(new BigDecimal("70.00"));
+
+        when(transferRepository.sumIncomingUntil(accountId, userId, date))
+                .thenReturn(new BigDecimal("30.00"));
+
+        when(transferRepository.sumOutgoingUntil(accountId, userId, date))
+                .thenReturn(new BigDecimal("20.00"));
 
         var result = useCase.execute(accountId, date);
 
         assertEquals(new BigDecimal("100.00"), result.initialBalance());
         assertEquals(new BigDecimal("250.00"), result.totalIncome());
         assertEquals(new BigDecimal("70.00"), result.totalExpense());
-        assertEquals(new BigDecimal("280.00"), result.balance());
+        assertEquals(new BigDecimal("30.00"), result.totalIncomingTransfers());
+        assertEquals(new BigDecimal("20.00"), result.totalOutgoingTransfers());
+        assertEquals(new BigDecimal("290.00"), result.balance());
         assertEquals(date, result.referenceDate());
     }
 
@@ -58,11 +89,9 @@ class GetAccountBalanceUseCaseTest {
         when(accountLookup.initialBalanceOf(accountId, userId))
                 .thenReturn(Optional.of(BigDecimal.ZERO));
 
-        when(repository.sumByAccountAndTypeUntil(accountId, userId, TransactionType.INCOME, date))
-                .thenReturn(BigDecimal.ZERO);
-
-        when(repository.sumByAccountAndTypeUntil(accountId, userId, TransactionType.EXPENSE, date))
-                .thenReturn(new BigDecimal("80.00"));
+        when(transactionRepository.sumByAccountAndTypeUntil(
+                accountId, userId, TransactionType.EXPENSE, date
+        )).thenReturn(new BigDecimal("80.00"));
 
         assertEquals(new BigDecimal("-80.00"), useCase.execute(accountId, date).balance());
     }
@@ -71,28 +100,28 @@ class GetAccountBalanceUseCaseTest {
     void doesNotRevealOtherUsersAccount() {
         when(accountLookup.initialBalanceOf(accountId, userId)).thenReturn(Optional.empty());
 
-        assertThrows(AccountBalanceAccountNotFoundException.class, () -> useCase.execute(accountId, date));
+        assertThrows(AccountBalanceAccountNotFoundException.class, () ->
+                useCase.execute(accountId, date)
+        );
 
-        verifyNoInteractions(repository);
+        verifyNoInteractions(transferRepository);
     }
 
     @Test
     void rejectsMissingReferenceDate() {
         assertThrows(IllegalArgumentException.class, () -> useCase.execute(accountId, null));
-        verifyNoInteractions(repository);
+        verifyNoInteractions(transferRepository);
     }
 
     @Test
-    void includesNoMovementsAsZeroTotals() {
+    void returnsInitialBalanceWhenThereAreNoMovements() {
         when(accountLookup.initialBalanceOf(accountId, userId))
                 .thenReturn(Optional.of(new BigDecimal("50.00")));
 
-        when(repository.sumByAccountAndTypeUntil(accountId, userId, TransactionType.INCOME, date))
-                .thenReturn(BigDecimal.ZERO);
+        var result = useCase.execute(accountId, date);
 
-        when(repository.sumByAccountAndTypeUntil(accountId, userId, TransactionType.EXPENSE, date))
-                .thenReturn(BigDecimal.ZERO);
-
-        assertEquals(new BigDecimal("50.00"), useCase.execute(accountId, date).balance());
+        assertEquals(new BigDecimal("50.00"), result.balance());
+        assertEquals(BigDecimal.ZERO, result.totalIncomingTransfers());
+        assertEquals(BigDecimal.ZERO, result.totalOutgoingTransfers());
     }
 }
