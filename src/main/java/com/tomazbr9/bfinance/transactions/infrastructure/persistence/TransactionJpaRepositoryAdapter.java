@@ -30,16 +30,23 @@ public class TransactionJpaRepositoryAdapter implements TransactionRepository {
     }
 
     @Override
+    @Transactional
+    public FinancialTransaction update(FinancialTransaction transaction) {
+        repository.save(TransactionMapper.toJpa(transaction));
+        return transaction;
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public Optional<FinancialTransaction> findByIdAndUserId(UUID id, UUID userId) {
-        return repository.findByIdAndUserId(id, userId)
+        return repository.findByIdAndUserIdAndDeletedFalse(id, userId)
                 .map(TransactionMapper::toDomain);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<FinancialTransaction> findAllByUserId(UUID userId) {
-        return repository.findAllByUserIdOrderByDateDescIdDesc(userId)
+        return repository.findAllByUserIdAndDeletedFalseOrderByDateDescIdDesc(userId)
                 .stream()
                 .map(TransactionMapper::toDomain)
                 .toList();
@@ -56,6 +63,7 @@ public class TransactionJpaRepositoryAdapter implements TransactionRepository {
         BigDecimal total = repository.sumByAccountAndTypeUntil(
                 accountId, userId, type, referenceDate
         );
+
         return total == null ? BigDecimal.ZERO : total;
     }
 }

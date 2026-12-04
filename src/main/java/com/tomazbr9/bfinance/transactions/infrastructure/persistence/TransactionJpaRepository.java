@@ -14,9 +14,9 @@ import java.util.UUID;
 
 public interface TransactionJpaRepository extends JpaRepository<TransactionJpaEntity, UUID> {
 
-    Optional<TransactionJpaEntity> findByIdAndUserId(UUID id, UUID userId);
+    Optional<TransactionJpaEntity> findByIdAndUserIdAndDeletedFalse(UUID id, UUID userId);
 
-    List<TransactionJpaEntity> findAllByUserIdOrderByDateDescIdDesc(UUID userId);
+    List<TransactionJpaEntity> findAllByUserIdAndDeletedFalseOrderByDateDescIdDesc(UUID userId);
 
     @Query("""
             SELECT SUM(t.amount)
@@ -25,6 +25,7 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionJpaEn
               AND t.accountId = :accountId
               AND t.type = :type
               AND t.date <= :referenceDate
+              AND t.deleted = false
             """)
     BigDecimal sumByAccountAndTypeUntil(
             @Param("accountId") UUID accountId,

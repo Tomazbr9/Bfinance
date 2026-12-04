@@ -13,9 +13,9 @@ import java.util.UUID;
 
 public interface TransferJpaRepository extends JpaRepository<TransferJpaEntity, UUID> {
 
-    Optional<TransferJpaEntity> findByIdAndUserId(UUID id, UUID userId);
+    Optional<TransferJpaEntity> findByIdAndUserIdAndDeletedFalse(UUID id, UUID userId);
 
-    List<TransferJpaEntity> findAllByUserIdOrderByDateDescIdDesc(UUID userId);
+    List<TransferJpaEntity> findAllByUserIdAndDeletedFalseOrderByDateDescIdDesc(UUID userId);
 
     @Query("""
             SELECT SUM(t.amount)
@@ -23,6 +23,7 @@ public interface TransferJpaRepository extends JpaRepository<TransferJpaEntity, 
             WHERE t.userId = :userId
               AND t.destinationAccountId = :accountId
               AND t.date <= :referenceDate
+              AND t.deleted = false
             """)
     BigDecimal sumIncomingUntil(
             @Param("accountId") UUID accountId,
@@ -36,6 +37,7 @@ public interface TransferJpaRepository extends JpaRepository<TransferJpaEntity, 
             WHERE t.userId = :userId
               AND t.sourceAccountId = :accountId
               AND t.date <= :referenceDate
+              AND t.deleted = false
             """)
     BigDecimal sumOutgoingUntil(
             @Param("accountId") UUID accountId,

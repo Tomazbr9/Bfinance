@@ -24,23 +24,28 @@ public class TransferJpaRepositoryAdapter implements TransferRepository {
     @Override
     @Transactional
     public Transfer save(Transfer transfer) {
-        // Uma transferência é um único registro: a origem e o destino
-        // são considerados juntos no cálculo dos respectivos saldos.
         entityManager.persist(TransferMapper.toJpa(transfer));
+        return transfer;
+    }
+
+    @Override
+    @Transactional
+    public Transfer update(Transfer transfer) {
+        repository.save(TransferMapper.toJpa(transfer));
         return transfer;
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<Transfer> findByIdAndUserId(UUID transferId, UUID userId) {
-        return repository.findByIdAndUserId(transferId, userId)
+        return repository.findByIdAndUserIdAndDeletedFalse(transferId, userId)
                 .map(TransferMapper::toDomain);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Transfer> findAllByUserId(UUID userId) {
-        return repository.findAllByUserIdOrderByDateDescIdDesc(userId)
+        return repository.findAllByUserIdAndDeletedFalseOrderByDateDescIdDesc(userId)
                 .stream()
                 .map(TransferMapper::toDomain)
                 .toList();

@@ -13,6 +13,8 @@ public interface TransactionRepository {
 
     FinancialTransaction save(FinancialTransaction transaction);
 
+    FinancialTransaction update(FinancialTransaction transaction);
+
     Optional<FinancialTransaction> findByIdAndUserId(UUID id, UUID userId);
 
     List<FinancialTransaction> findAllByUserId(UUID userId);

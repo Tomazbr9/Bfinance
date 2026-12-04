@@ -41,4 +41,7 @@ public class TransferJpaEntity {
 
     @Column(length = 255)
     private String description;
+
+    @Column(nullable = false)
+    private boolean deleted;
 }
